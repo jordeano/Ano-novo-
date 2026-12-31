@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Feliz Ano Novo</title>
+<meta name="claude:search" content="Animação de Feliz Ano Novo em estilo terminal com códigos coloridos. O título é digitado letra por letra, vira um coração, some, surgem fogos feitos de símbolos e um agradecimento.">
+<style>
+:root{color-scheme:dark}
+html,body{margin:0;height:100%;overflow:hidden;background:#05080c}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#fim{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#05080c;color:#39ff88;font:15px Consolas,Menlo,monospace;padding:24px;text-align:center}
+button{font:inherit;background:none;color:#4dd8ff;border:1px solid #4dd8ff;padding:12px 20px;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Terminal mostrando Feliz Ano Novo, fogos de artifício e um agradecimento"></canvas>
+<div id="fim"><div>[processo finalizado com código 0]<br>Você já pode fechar esta aba.</div><button id="de-novo">$ ./ano_novo.sh --repetir</button></div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),fim=document.getElementById('fim');
+const CORES=['#39ff88','#4dd8ff','#ff5fd2','#ffd93d','#ff6b5f','#b08cff'],SIMB=['0','1','{','}','<','>','/',';','*','#','=','+','$'];
+const um=a=>a[Math.random()*a.length|0];
+const suave=v=>Math.min(1,Math.max(0,v));
+let W,H,inicio,antes,foguetes=[],faiscas=[],chuva=[],proximo=0;
+function ajustar(){
+  const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
+  chuva=Array.from({length:Math.ceil(W/22)},()=>Math.random()*H);
+}
+addEventListener('resize',ajustar);ajustar();
+
+function escreve(s,px,py,tam,cor,alfa=1,centro=true){
+  x.globalAlpha=alfa;x.font=`bold ${tam}px Consolas, Menlo, monospace`;
+  x.textAlign=centro?'center':'left';x.textBaseline='middle';
+  x.fillStyle=x.shadowColor=cor;x.shadowBlur=8;x.fillText(s,px,py);
+  x.shadowBlur=0;x.globalAlpha=1;
+}
+function codigo(t,dt){
+  chuva.forEach((y,i)=>{
+    escreve(um(SIMB),i*22+11,y,14,CORES[i%6],.25);
+    chuva[i]=y>H?0:y+dt*(70+i%5*25);
+  });
+  escreve('● ● ●',20,26,14,'#ff6b5f',1,false);
+  escreve('admin@ano-novo:~$',80,26,13,'#39ff88',1,false);
+  const cmd='./feliz_ano_novo.sh';
+  escreve(cmd.slice(0,Math.floor(t*14))+(t*2%1<.5?'█':''),20,50,13,'#fff',1,false);
+}
+function titulo(t){
+  if(t>11.5)return;
+  const tam=Math.min(W/8,H/10,72),passo=tam*.65;
+  const lista=[];
+  ['FELIZ','ANO NOVO'].forEach((l,j)=>[...l].forEach((ch,i)=>{
+    if(ch!==' ')lista.push({ch,x:W/2+(i-(l.length-1)/2)*passo,y:H/2+(j-.5)*tam*1.3});
+  }));
+  let f=suave((t-5.5)/1.8);f=f*f*(3-2*f);
+  const some=1-suave((t-9)/2.5),r=Math.min(W,H*.8)/40;
+  lista.forEach((l,i)=>{
+    const s=t-1.5-i*.28;
+    if(s<0)return;
+    const a=i/lista.length*6.283+.26;
+    const cx=W/2+16*Math.sin(a)**3*r;
+    const cy=H/2-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*r;
+    escreve(s<.2?um(SIMB):l.ch,l.x+(cx-l.x)*f,l.y+(cy-l.y)*f,tam,CORES[i%6],some);
+  });
+  const rot=f?'transform(titulo, "coracao");':'print("Feliz Ano Novo");';
+  escreve(rot,W/2,H-40,14,'#4dd8ff',suave(t-4.5)*some);
+}
+function fogos(t,dt){
+  if(t>11.5&&t<29){
+    proximo-=dt;
+    if(proximo<=0){
+      proximo=1.3-1.12*suave((t-11.5)/10);
+      foguetes.push({x:W*(.1+Math.random()*.8),y:H,alvo:H*(.12+Math.random()*.4),cor:um(CORES),s:um(SIMB)});
+    }
+  }
+  foguetes=foguetes.filter(f=>{
+    f.y-=H*.8*dt;escreve('^',f.x,f.y,18,'#fff');escreve('|',f.x,f.y+16,16,f.cor,.6);
+    if(f.y>f.alvo)return true;
+    const v=Math.min(W,H)*.38;
+    for(let i=0;i<50;i++){
+      const a=i*.4+Math.random(),k=v*(i<24?1:.3+Math.random()*.4);
+      faiscas.push({x:f.x,y:f.y,vx:Math.cos(a)*k,vy:Math.sin(a)*k,vida:1,cor:i<24?f.cor:um(CORES),s:i<24?f.s:um(SIMB)});
+    }
+    return false;
+  });
+  faiscas=faiscas.filter(p=>{
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.97;p.vy=p.vy*.97+90*dt;p.vida-=dt*.7;
+    if(p.vida<=0)return false;
+    escreve(p.s,p.x,p.y,13,p.cor,p.vida);return true;
+  });
+}
+function obrigado(t){
+  if(t<21.5||t>31)return;
+  const linhas=['/* mensagem.js */','const ano = 2027;','console.log("Obrigado!");','// Obrigado por estar com a gente.','// Muita saúde, paz e conquistas!','process.exit(0);'];
+  const tam=Math.min(W/22,20),esq=W/2-tam*.55*35/2,topo=H/2-tam*5;
+  x.globalAlpha=.92;x.fillStyle='#05080c';x.fillRect(esq-12,topo-tam*1.5,tam*.55*35+24,tam*12);x.globalAlpha=1;
+  x.strokeStyle='#39ff88';x.strokeRect(esq-12,topo-tam*1.5,tam*.55*35+24,tam*12);
+  let n=Math.floor((t-21.5)*28);
+  linhas.forEach((l,i)=>{
+    if(n>0)escreve(l.slice(0,n),esq,topo+i*tam*1.8,tam,CORES[i],1,false);
+    n-=l.length;
+  });
+}
+function quadro(agora){
+  const t=(agora-inicio)/1000,dt=Math.min(.05,(agora-antes)/1000);antes=agora;
+  x.fillStyle='rgba(5,8,12,.35)';x.fillRect(0,0,W,H);
+  codigo(t,dt);fogos(t,dt);titulo(t);obrigado(t);
+  if(t<32)requestAnimationFrame(quadro);
+  else{fim.style.display='flex';try{window.close()}catch(e){}}
+}
+function comecar(){
+  fim.style.display='none';foguetes=[];faiscas=[];proximo=0;
+  inicio=antes=performance.now();requestAnimationFrame(quadro);
+}
+document.getElementById('de-novo').onclick=comecar;
+comecar();
+</script>
+</body>
+</html>
